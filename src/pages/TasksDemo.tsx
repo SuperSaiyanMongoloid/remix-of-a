@@ -12,30 +12,28 @@ import {
   sampleNotes,
   taskSection,
   noteSection,
-  asyncTaskSection,
+  apiTodosSection,
+  apiUsersSection,
   actionSection,
   type Task,
-  type Note,
 } from "@/data/tasks-data";
-import { Search, Plus, CheckCircle2, Clock, Circle, FileText, X } from "lucide-react";
-
-// ── Status helpers ──────────────────────────────────────────────────────────
+import { Search, Plus, CheckCircle2, Clock, Circle, FileText, ArrowLeft } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 
 const statusConfig = {
-  todo: { icon: Circle, color: "text-muted-foreground", bg: "bg-muted/50", label: "To Do" },
-  "in-progress": { icon: Clock, color: "text-amber-400", bg: "bg-amber-400/10", label: "In Progress" },
-  done: { icon: CheckCircle2, color: "text-emerald-400", bg: "bg-emerald-400/10", label: "Done" },
+  todo: { icon: Circle, color: "text-muted-foreground", label: "To Do" },
+  "in-progress": { icon: Clock, color: "text-amber-400", label: "In Progress" },
+  done: { icon: CheckCircle2, color: "text-emerald-400", label: "Done" },
 } as const;
 
 const priorityDot = { high: "bg-red-400", medium: "bg-amber-400", low: "bg-emerald-400" } as const;
-
-// ── Main page ───────────────────────────────────────────────────────────────
 
 const TasksDemo = () => {
   const [open, setOpen] = useState(false);
   const [closing, setClosing] = useState(false);
   const [activeTab, setActiveTab] = useState<"tasks" | "notes">("tasks");
   const [statusFilter, setStatusFilter] = useState<Task["status"] | "all">("all");
+  const navigate = useNavigate();
 
   const theme: GlobalSearchTheme = {
     translucent: true,
@@ -47,10 +45,9 @@ const TasksDemo = () => {
     overlayBlur: "8px",
   };
 
-  // Wire up sections — tasks, notes, an async API example, and quick actions
   const config: GlobalSearchConfig = {
-    sections: [taskSection, noteSection, asyncTaskSection, actionSection],
-    placeholder: "Search tasks, notes, or actions…",
+    sections: [taskSection, noteSection, apiTodosSection, apiUsersSection, actionSection],
+    placeholder: "Search tasks, notes, users, or actions…",
     closeOnSelect: true,
     theme,
   };
@@ -66,10 +63,17 @@ const TasksDemo = () => {
 
   return (
     <div className="min-h-screen bg-background">
-      {/* ── Top bar ──────────────────────────────────────────────────────── */}
       <header className="sticky top-0 z-30 border-b border-border bg-background/80 backdrop-blur-md">
         <div className="mx-auto max-w-5xl flex items-center justify-between px-6 h-14">
-          <span className="text-sm font-semibold tracking-tight text-foreground">TaskFlow</span>
+          <div className="flex items-center gap-3">
+            <button
+              onClick={() => navigate("/")}
+              className="text-muted-foreground hover:text-foreground transition-colors active:scale-[0.97]"
+            >
+              <ArrowLeft className="size-4" />
+            </button>
+            <span className="text-sm font-semibold tracking-tight text-foreground">TaskFlow</span>
+          </div>
 
           <button
             onClick={() => setOpen(true)}
@@ -87,9 +91,7 @@ const TasksDemo = () => {
         </div>
       </header>
 
-      {/* ── Content ──────────────────────────────────────────────────────── */}
       <main className="mx-auto max-w-5xl px-6 py-8">
-        {/* Tab switcher */}
         <div className="flex gap-1 mb-6 p-1 rounded-lg bg-muted/30 w-fit">
           {(["tasks", "notes"] as const).map((tab) => (
             <button
@@ -108,7 +110,6 @@ const TasksDemo = () => {
 
         {activeTab === "tasks" ? (
           <>
-            {/* Status filters */}
             <div className="flex gap-2 mb-5 flex-wrap">
               {(["all", "todo", "in-progress", "done"] as const).map((s) => (
                 <button
@@ -125,7 +126,6 @@ const TasksDemo = () => {
               ))}
             </div>
 
-            {/* Task list */}
             <div className="space-y-2">
               {filteredTasks.map((task) => {
                 const cfg = statusConfig[task.status];
@@ -155,7 +155,6 @@ const TasksDemo = () => {
             </div>
           </>
         ) : (
-          /* Note list */
           <div className="grid gap-3 sm:grid-cols-2">
             {sampleNotes.map((note) => (
               <div
@@ -177,7 +176,6 @@ const TasksDemo = () => {
         )}
       </main>
 
-      {/* ── Hint bar ─────────────────────────────────────────────────────── */}
       <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-20">
         <button
           onClick={() => setOpen(true)}
@@ -188,7 +186,6 @@ const TasksDemo = () => {
         </button>
       </div>
 
-      {/* ── Search modal ─────────────────────────────────────────────────── */}
       <GlobalSearchProvider config={config} defaultOpen={false}>
         <SearchThemeProvider theme={theme}>
           <ShortcutProvider>
