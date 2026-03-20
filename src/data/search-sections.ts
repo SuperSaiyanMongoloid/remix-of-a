@@ -98,17 +98,22 @@ export const searchSections: GlobalSearchSection[] = [
 ];
 
 /**
- * Example async section — simulates a network request.
+ * Async section — fetches real data from JSONPlaceholder API.
  */
 export const asyncExampleSection: GlobalSearchSection = {
   id: "async-example",
-  title: "Remote Results",
+  title: "API Posts",
   priority: 10,
   resolver: async () => {
-    await new Promise((r) => setTimeout(r, 1500));
-    return [
-      { id: "remote-1", label: "Remote Item 1", source: "API", type: "Result" },
-      { id: "remote-2", label: "Remote Item 2", source: "API", type: "Result" },
-    ];
+    const res = await fetch("https://jsonplaceholder.typicode.com/posts?_limit=5");
+    if (!res.ok) throw new Error(`API error: ${res.status}`);
+    const posts: { id: number; title: string; body: string }[] = await res.json();
+    return posts.map((p) => ({
+      id: `post-${p.id}`,
+      label: p.title,
+      description: p.body,
+      source: "JSONPlaceholder",
+      type: "Post",
+    }));
   },
 };

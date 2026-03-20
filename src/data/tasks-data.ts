@@ -1,6 +1,6 @@
 import type { GlobalSearchItem, GlobalSearchSection } from "@/components/global-search";
 
-// ── Task / Note types ───────────────────────────────────────────────────────
+// ── Domain types ────────────────────────────────────────────────────────────
 
 export type Task = {
   id: string;
@@ -24,7 +24,7 @@ export type Note = {
 
 export const sampleTasks: Task[] = [
   { id: "t-1", title: "Design landing page wireframes", description: "Create low-fi wireframes for the new marketing site hero, features, and pricing sections.", status: "in-progress", priority: "high", tags: ["design", "marketing"], createdAt: "2026-03-18" },
-  { id: "t-2", title: "Implement auth flow", description: "Add sign-up, login, password reset with email verification using Lovable Cloud.", status: "todo", priority: "high", tags: ["backend", "auth"], createdAt: "2026-03-17" },
+  { id: "t-2", title: "Implement auth flow", description: "Add sign-up, login, password reset with email verification.", status: "todo", priority: "high", tags: ["backend", "auth"], createdAt: "2026-03-17" },
   { id: "t-3", title: "Write API documentation", description: "Document all REST endpoints with request/response examples in OpenAPI format.", status: "todo", priority: "medium", tags: ["docs", "api"], createdAt: "2026-03-16" },
   { id: "t-4", title: "Fix mobile nav overflow", description: "Hamburger menu items overflow on screens narrower than 360px.", status: "in-progress", priority: "medium", tags: ["bug", "mobile"], createdAt: "2026-03-15" },
   { id: "t-5", title: "Add dark mode toggle", description: "Implement theme switching with system preference detection and localStorage persistence.", status: "done", priority: "low", tags: ["feature", "ui"], createdAt: "2026-03-14" },
@@ -35,7 +35,7 @@ export const sampleTasks: Task[] = [
 
 export const sampleNotes: Note[] = [
   { id: "n-1", title: "Meeting notes — Sprint 14", body: "Discussed velocity improvements. Team agreed to reduce WIP limit to 3. Backend migration pushed to next sprint.", folder: "Work", updatedAt: "2026-03-19" },
-  { id: "n-2", title: "Architecture decision: Edge functions", body: "Moving compute-heavy validation to edge functions for lower latency. Using Deno runtime with Supabase.", folder: "Work", updatedAt: "2026-03-18" },
+  { id: "n-2", title: "Architecture decision: Edge functions", body: "Moving compute-heavy validation to edge functions for lower latency. Using Deno runtime.", folder: "Work", updatedAt: "2026-03-18" },
   { id: "n-3", title: "Reading list", body: "• Designing Data-Intensive Applications\n• Staff Engineer by Will Larson\n• Building Microservices (2nd ed)", folder: "Personal", updatedAt: "2026-03-17" },
   { id: "n-4", title: "Recipe: Sourdough starter", body: "Day 1: 50g flour + 50g water. Day 2-7: discard half, feed 50g+50g. Keep at 24°C.", folder: "Personal", updatedAt: "2026-03-15" },
   { id: "n-5", title: "API rate limiting strategy", body: "Token bucket with 100 req/min per user. Redis-backed counter. Return 429 with Retry-After header.", folder: "Work", updatedAt: "2026-03-14" },
@@ -43,17 +43,8 @@ export const sampleNotes: Note[] = [
 
 // ── Normalize helpers ─────────────────────────────────────────────────────
 
-const priorityEmoji: Record<Task["priority"], string> = {
-  high: "🔴",
-  medium: "🟡",
-  low: "🟢",
-};
-
-const statusLabel: Record<Task["status"], string> = {
-  todo: "To Do",
-  "in-progress": "In Progress",
-  done: "Done",
-};
+const priorityEmoji: Record<Task["priority"], string> = { high: "🔴", medium: "🟡", low: "🟢" };
+const statusLabel: Record<Task["status"], string> = { todo: "To Do", "in-progress": "In Progress", done: "Done" };
 
 /**
  * Convert a Task into a GlobalSearchItem.
@@ -86,12 +77,9 @@ export function normalizeNote(note: Note): GlobalSearchItem {
   };
 }
 
-// ── Search sections ─────────────────────────────────────────────────────────
+// ── Sections ────────────────────────────────────────────────────────────────
 
-/**
- * Static sections — pass your data array + a normalize function.
- * The search component handles filtering, ranking, and rendering.
- */
+/** Static section with a normalize function */
 export const taskSection: GlobalSearchSection<Task> = {
   id: "tasks",
   title: "Tasks",
@@ -109,25 +97,52 @@ export const noteSection: GlobalSearchSection<Note> = {
 };
 
 /**
- * Async section — simulates fetching tasks from an API.
- * In a real app, replace the setTimeout with a fetch() call.
+ * Real async API section — fetches todos from JSONPlaceholder.
+ * Demonstrates how to integrate any REST API.
  */
-export const asyncTaskSection: GlobalSearchSection = {
-  id: "api-tasks",
-  title: "From API",
+export const apiTodosSection: GlobalSearchSection = {
+  id: "api-todos",
+  title: "API Todos (JSONPlaceholder)",
   priority: 2,
   resolver: async () => {
-    // Simulate network latency
-    await new Promise((r) => setTimeout(r, 800));
-    return [
-      { id: "api-1", label: "Migrate database schema", type: "To Do", source: "🔴 high", description: "Run migration scripts for v2 schema changes." },
-      { id: "api-2", label: "Update dependencies", type: "Done", source: "🟡 medium", description: "Bump all packages to latest stable versions." },
-      { id: "api-3", label: "Review PR #247", type: "In Progress", source: "🔴 high", description: "Code review for the new search component integration." },
-    ];
+    const res = await fetch("https://jsonplaceholder.typicode.com/todos?_limit=8");
+    if (!res.ok) throw new Error(`API error: ${res.status}`);
+    const todos: { id: number; title: string; completed: boolean }[] = await res.json();
+    return todos.map((t) => ({
+      id: `jp-${t.id}`,
+      label: t.title,
+      type: t.completed ? "Done" : "To Do",
+      source: "JSONPlaceholder",
+      description: `Todo #${t.id} — ${t.completed ? "completed" : "pending"}`,
+      keywords: [t.completed ? "done" : "todo"],
+    }));
   },
 };
 
-// Quick actions — things the user can do, not things to find
+/**
+ * Real async API section — fetches users from JSONPlaceholder.
+ * Shows a different data shape normalized into search items.
+ */
+export const apiUsersSection: GlobalSearchSection = {
+  id: "api-users",
+  title: "API Users (JSONPlaceholder)",
+  priority: 3,
+  resolver: async () => {
+    const res = await fetch("https://jsonplaceholder.typicode.com/users");
+    if (!res.ok) throw new Error(`API error: ${res.status}`);
+    const users: { id: number; name: string; email: string; company: { name: string } }[] = await res.json();
+    return users.map((u) => ({
+      id: `user-${u.id}`,
+      label: u.name,
+      type: "User",
+      source: u.company.name,
+      description: u.email,
+      keywords: [u.email, u.company.name.toLowerCase()],
+    }));
+  },
+};
+
+/** Quick actions — things the user can do, not things to find */
 export const actionSection: GlobalSearchSection = {
   id: "actions",
   title: "Actions",
